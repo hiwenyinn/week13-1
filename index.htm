@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>航港物流大數據 AI 數位儀表板 (demo.xlsx)</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-light: #334155;
+      --primary: #38bdf8;
+      --accent: #22d3ee;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #475569;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 20px;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 20px 24px;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 20px;
+    }
+    header h1 { font-size: 1.6rem; color: var(--primary); }
+    header p { color: var(--muted); font-size: 0.92rem; }
+    .upload-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      background: var(--primary);
+      color: #0f172a;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn-secondary {
+      background: var(--surface-light);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    input[type="file"] {
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+    .panel-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .schema-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .schema-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.86rem;
+    }
+    .schema-card strong { color: var(--primary); display: block; margin-bottom: 4px; }
+    .insights-list { list-style: none; display: grid; gap: 8px; }
+    .insights-list li {
+      background: rgba(56, 189, 248, 0.08);
+      border-left: 4px solid var(--primary);
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 0.92rem;
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+    .control-item label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .control-item select, .control-item input[type="range"] {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .kpi-label { font-size: 0.85rem; color: var(--muted); }
+    .kpi-value { font-size: 1.8rem; font-weight: 800; color: var(--primary); margin-top: 4px; }
+    .kpi-sub { font-size: 0.8rem; color: var(--success); margin-top: 4px; }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    .chart-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      height: 360px;
+      display: flex;
+      flex-direction: column;
+    }
+    .chart-box h3 { font-size: 0.98rem; color: var(--text); margin-bottom: 10px; }
+    .chart-wrap { flex: 1; position: relative; min-height: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th { background: var(--bg); color: var(--primary); position: sticky; top: 0; }
+    .table-wrap { max-height: 340px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge-ok { background: rgba(52, 211, 153, 0.2); color: var(--success); }
+    .badge-warn { background: rgba(251, 191, 36, 0.2); color: var(--warning); }
+    .badge-danger { background: rgba(248, 113, 113, 0.2); color: var(--danger); }
+    .hidden { display: none; }
+    @media (max-width: 600px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🚢 航港物流大數據 AI 數位儀表板</h1>
+        <p>支援繁體中文 Excel 多工作表關聯解析、AI 營運診斷與參數動態模擬 (demo.xlsx)</p>
+      </div>
+      <div class="upload-box">
+        <input type="file" id="fileInput" accept=".xlsx,.xls" />
+        <button class="btn" id="loadDemoBtn">一鍵載入 demo.xlsx</button>
+      </div>
+    </header>
+
+    <div id="emptyState" class="panel" style="text-align:center; padding:48px 20px;">
+      <h2 style="color:var(--primary); margin-bottom:10px;">請上傳 Excel 資料檔或點擊「一鍵載入 demo.xlsx」</h2>
+      <p style="color:var(--muted);">系統將自動讀取多張工作表（港口主檔、船舶主檔、航運訂單明細、異常事件紀錄），建立關聯並產生大數據分析儀表板。</p>
+    </div>
+
+    <div id="dashboard" class="hidden">
+      <!-- 1. 資料結構解析 -->
+      <div class="panel">
+        <div class="panel-title">📂 1. AI 資料結構自動識別報告</div>
+        <div id="schemaGrid" class="schema-grid"></div>
+      </div>
+
+      <!-- 2. AI 大數據分析建議 -->
+      <div class="panel">
+        <div class="panel-title">🤖 2. AI 航港大數據分析與營運建議</div>
+        <ul id="insightsList" class="insights-list"></ul>
+      </div>
+
+      <!-- 3. 參數調控面板 -->
+      <div class="panel">
+        <div class="panel-title">🎛️ 3. 數位儀表板參數調控區</div>
+        <div class="controls-grid">
+          <div class="control-item">
+            <label for="originFilter">起運港篩選</label>
+            <select id="originFilter"><option value="ALL">全部起運港</option></select>
+          </div>
+          <div class="control-item">
+            <label for="destFilter">目的港篩選</label>
+            <select id="destFilter"><option value="ALL">全部目的港</option></select>
+          </div>
+          <div class="control-item">
+            <label for="cargoFilter">貨物類別篩選</label>
+            <select id="cargoFilter"><option value="ALL">全部貨物類別</option></select>
+          </div>
+          <div class="control-item">
+            <label for="delaySlider">延誤天數篩選 (≥ <span id="delayVal">0</span> 天)</label>
+            <input type="range" id="delaySlider" min="0" max="7" value="0" />
+          </div>
+          <div class="control-item">
+            <label for="rateSlider">模擬運費調整 (<span id="rateVal">0</span>%)</label>
+            <input type="range" id="rateSlider" min="-30" max="50" step="5" value="0" />
+          </div>
+          <div class="control-item">
+            <button class="btn btn-secondary" id="resetBtn" style="width:100%;">重設所有參數</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. KPI 指標 -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">篩選訂單總數</div>
+          <div class="kpi-value" id="kpiOrders">0</div>
+          <div class="kpi-sub" id="kpiOrdersSub">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">總貨櫃運輸量 (TEU)</div>
+          <div class="kpi-value" id="kpiTeu">0</div>
+          <div class="kpi-sub" id="kpiTeuSub">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">模擬運費總營收 (USD)</div>
+          <div class="kpi-value" id="kpiFreight">$0</div>
+          <div class="kpi-sub" id="kpiFreightSub">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">平均延誤天數 / 異常率</div>
+          <div class="kpi-value" id="kpiDelay">0 天</div>
+          <div class="kpi-sub" id="kpiDelaySub">-</div>
+        </div>
+      </div>
+
+      <!-- 5. 視覺化圖表 -->
+      <div class="charts-grid">
+        <div class="chart-box">
+          <h3>📈 月度運費營收趨勢 (USD)</h3>
+          <div class="chart-wrap"><canvas id="monthlyChart"></canvas></div>
+        </div>
+        <div class="chart-box">
+          <h3>⚓ 各目的港貨櫃量 (TEU) 與平均延誤</h3>
+          <div class="chart-wrap"><canvas id="portChart"></canvas></div>
+        </div>
+        <div class="chart-box">
+          <h3>📦 貨櫃類型使用佔比</h3>
+          <div class="chart-wrap"><canvas id="containerChart"></canvas></div>
+        </div>
+        <div class="chart-box">
+          <h3>⚠️ 異常事件類型與額外成本 (USD)</h3>
+          <div class="chart-wrap"><canvas id="exceptionChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- 6. 明細資料表 -->
+      <div class="panel">
+        <div class="panel-title">📋 4. 航運訂單關聯明細表 (前 50 筆)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>訂單編號</th>
+                <th>航次日期</th>
+                <th>起運港</th>
+                <th>目的港</th>
+                <th>船舶</th>
+                <th>貨櫃類型</th>
+                <th>貨量(TEU)</th>
+                <th>模擬運費(USD)</th>
+                <th>延誤天數</th>
+                <th>通關狀態</th>
+              </tr>
+            </thead>
+            <tbody id="orderTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let rawData = { ports: [], vessels: [], orders: [], exceptions: [] };
+    let portMap = {};
+    let vesselMap = {};
+    let charts = {};
+
+    const els = {
+      fileInput: document.getElementById('fileInput'),
+      loadDemoBtn: document.getElementById('loadDemoBtn'),
+      emptyState: document.getElementById('emptyState'),
+      dashboard: document.getElementById('dashboard'),
+      schemaGrid: document.getElementById('schemaGrid'),
+      insightsList: document.getElementById('insightsList'),
+      originFilter: document.getElementById('originFilter'),
+      destFilter: document.getElementById('destFilter'),
+      cargoFilter: document.getElementById('cargoFilter'),
+      delaySlider: document.getElementById('delaySlider'),
+      delayVal: document.getElementById('delayVal'),
+      rateSlider: document.getElementById('rateSlider'),
+      rateVal: document.getElementById('rateVal'),
+      resetBtn: document.getElementById('resetBtn')
+    };
+
+    els.fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
+        processWorkbook(wb);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    els.loadDemoBtn.addEventListener('click', async () => {
+      try {
+        const res = await fetch('./demo.xlsx');
+        if (!res.ok) throw new Error('無法讀取 demo.xlsx');
+        const buf = await res.arrayBuffer();
+        const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+        processWorkbook(wb);
+      } catch (err) {
+        alert('請透過本機伺服器 (run.bat) 開啟網頁，或手動選擇 demo.xlsx 檔案上傳。\n錯誤：' + err.message);
+      }
+    });
+
+    function processWorkbook(wb) {
+      const sheetNames = wb.SheetNames;
+      const schemaHtml = sheetNames.map(name => {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[name]);
+        const cols = rows.length ? Object.keys(rows[0]).join('、') : '無資料';
+        return `<div class="schema-card"><strong>工作表：${name} (${rows.length} 筆)</strong><span>欄位：${cols}</span></div>`;
+      }).join('');
+      els.schemaGrid.innerHTML = schemaHtml;
+
+      rawData.ports = XLSX.utils.sheet_to_json(wb.Sheets['港口主檔'] || wb.Sheets[sheetNames[0]] || {});
+      rawData.vessels = XLSX.utils.sheet_to_json(wb.Sheets['船舶主檔'] || wb.Sheets[sheetNames[1]] || {});
+      rawData.orders = XLSX.utils.sheet_to_json(wb.Sheets['航運訂單明細'] || wb.Sheets[sheetNames[2]] || {});
+      rawData.exceptions = XLSX.utils.sheet_to_json(wb.Sheets['異常事件紀錄'] || wb.Sheets[sheetNames[3]] || {});
+
+      portMap = {};
+      rawData.ports.forEach(p => { portMap[p['港口代碼']] = p; });
+      vesselMap = {};
+      rawData.vessels.forEach(v => { vesselMap[v['船舶編號']] = v; });
+
+      populateFilters();
+      generateInsights();
+      els.emptyState.classList.add('hidden');
+      els.dashboard.classList.remove('hidden');
+      updateDashboard();
+    }
+
+    function populateFilters() {
+      const origins = [...new Set(rawData.orders.map(o => o['起運港代碼']))];
+      const dests = [...new Set(rawData.orders.map(o => o['目的港代碼']))];
+      const cargos = [...new Set(rawData.orders.map(o => o['貨物類別']))];
+
+      els.originFilter.innerHTML = '<option value="ALL">全部起運港</option>' +
+        origins.map(c => `<option value="${c}">${c} - ${portMap[c]?.['港口名稱'] || c}</option>`).join('');
+      els.destFilter.innerHTML = '<option value="ALL">全部目的港</option>' +
+        dests.map(c => `<option value="${c}">${c} - ${portMap[c]?.['港口名稱'] || c}</option>`).join('');
+      els.cargoFilter.innerHTML = '<option value="ALL">全部貨物類別</option>' +
+        cargos.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function generateInsights() {
+      const total = rawData.orders.length;
+      const delayed = rawData.orders.filter(o => Number(o['延誤天數']) > 0);
+      const delayRate = ((delayed.length / total) * 100).toFixed(1);
+      const totalExtraCost = rawData.exceptions.reduce((s, e) => s + Number(e['額外成本(USD)'] || 0), 0);
+
+      const destDelay = {};
+      delayed.forEach(o => {
+        const d = o['目的港代碼'];
+        destDelay[d] = (destDelay[d] || 0) + Number(o['延誤天數']);
+      });
+      const worstDest = Object.entries(destDelay).sort((a, b) => b[1] - a[1])[0];
+      const worstPortName = worstDest ? (portMap[worstDest[0]]?.['港口名稱'] || worstDest[0]) : '無';
+
+      const insights = [
+        `📊 <strong>整體準點診斷：</strong>共分析 ${total} 筆航運訂單，其中 ${delayed.length} 筆發生延誤（延誤率 <strong>${delayRate}%</strong>），建議針對延誤高風險航線提前預留緩衝船期。`,
+        `⚓ <strong>高風險目的港預警：</strong>「${worstPortName}」累積延誤天數最高（共 ${worstDest ? worstDest[1] : 0} 天），建議檢視該港泊位擁堵狀況與通關文件預審機制。`,
+        `💰 <strong>異常成本控管：</strong>異常事件共衍生 <strong>$${totalExtraCost.toLocaleString()} USD</strong> 額外成本，建議透過上方「模擬運費調整」滑桿評估運價調漲對毛利的緩衝效果。`
+      ];
+      els.insightsList.innerHTML = insights.map(t => `<li>${t}</li>`).join('');
+    }
+
+    function updateDashboard() {
+      const origin = els.originFilter.value;
+      const dest = els.destFilter.value;
+      const cargo = els.cargoFilter.value;
+      const minDelay = Number(els.delaySlider.value);
+      const ratePct = Number(els.rateSlider.value);
+
+      els.delayVal.textContent = minDelay;
+      els.rateVal.textContent = (ratePct >= 0 ? '+' : '') + ratePct;
+
+      const filtered = rawData.orders.filter(o => {
+        if (origin !== 'ALL' && o['起運港代碼'] !== origin) return false;
+        if (dest !== 'ALL' && o['目的港代碼'] !== dest) return false;
+        if (cargo !== 'ALL' && o['貨物類別'] !== cargo) return false;
+        if (Number(o['延誤天數']) < minDelay) return false;
+        return true;
+      });
+
+      const rateMult = 1 + ratePct / 100;
+      const totalTeu = filtered.reduce((s, o) => s + Number(o['貨櫃數量(TEU)'] || 0), 0);
+      const totalFreight = filtered.reduce((s, o) => s + Number(o['運費總額(USD)'] || 0) * rateMult, 0);
+      const avgDelay = filtered.length ? (filtered.reduce((s, o) => s + Number(o['延誤天數'] || 0), 0) / filtered.length).toFixed(2) : 0;
+      const delayCount = filtered.filter(o => Number(o['延誤天數']) > 0).length;
+
+      document.getElementById('kpiOrders').textContent = filtered.length;
+      document.getElementById('kpiOrdersSub').textContent = `佔總訂單 ${((filtered.length / (rawData.orders.length || 1)) * 100).toFixed(1)}%`;
+      document.getElementById('kpiTeu').textContent = totalTeu.toLocaleString();
+      document.getElementById('kpiTeuSub').textContent = `平均每單 ${(totalTeu / (filtered.length || 1)).toFixed(1)} TEU`;
+      document.getElementById('kpiFreight').textContent = '$' + Math.round(totalFreight).toLocaleString();
+      document.getElementById('kpiFreightSub').textContent = `費率調整係數 ${rateMult.toFixed(2)}x`;
+      document.getElementById('kpiDelay').textContent = `${avgDelay} 天`;
+      document.getElementById('kpiDelaySub').textContent = `延誤筆數：${delayCount} 筆`;
+
+      renderCharts(filtered, rateMult);
+      renderTable(filtered, rateMult);
+    }
+
+    function renderCharts(filtered, rateMult) {
+      // 1. Monthly Freight
+      const monthly = {};
+      filtered.forEach(o => {
+        const m = String(o['航次日期']).slice(0, 7);
+        monthly[m] = (monthly[m] || 0) + Number(o['運費總額(USD)'] || 0) * rateMult;
+      });
+      const mLabels = Object.keys(monthly).sort();
+      drawChart('monthlyChart', 'line', mLabels, [{
+        label: '模擬運費 (USD)',
+        data: mLabels.map(m => Math.round(monthly[m])),
+        borderColor: '#38bdf8',
+        backgroundColor: 'rgba(56,189,248,0.18)',
+        fill: true,
+        tension: 0.3
+      }]);
+
+      // 2. Port TEU
+      const portTeu = {};
+      filtered.forEach(o => {
+        const name = portMap[o['目的港代碼']]?.['港口名稱'] || o['目的港代碼'];
+        portTeu[name] = (portTeu[name] || 0) + Number(o['貨櫃數量(TEU)'] || 0);
+      });
+      const pLabels = Object.keys(portTeu);
+      drawChart('portChart', 'bar', pLabels, [{
+        label: '貨櫃量 (TEU)',
+        data: pLabels.map(p => portTeu[p]),
+        backgroundColor: '#22d3ee'
+      }]);
+
+      // 3. Container Types
+      const cMap = {};
+      filtered.forEach(o => {
+        cMap[o['貨櫃類型']] = (cMap[o['貨櫃類型']] || 0) + 1;
+      });
+      const cLabels = Object.keys(cMap);
+      drawChart('containerChart', 'doughnut', cLabels, [{
+        data: cLabels.map(c => cMap[c]),
+        backgroundColor: ['#38bdf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa']
+      }]);
+
+      // 4. Exceptions
+      const orderIds = new Set(filtered.map(o => o['訂單編號']));
+      const excMap = {};
+      rawData.exceptions.filter(e => orderIds.has(e['訂單編號'])).forEach(e => {
+        excMap[e['事件類型']] = (excMap[e['事件類型']] || 0) + Number(e['額外成本(USD)'] || 0);
+      });
+      const eLabels = Object.keys(excMap);
+      drawChart('exceptionChart', 'bar', eLabels, [{
+        label: '額外成本 (USD)',
+        data: eLabels.map(k => excMap[k]),
+        backgroundColor: '#f87171'
+      }], { indexAxis: 'y' });
+    }
+
+    function drawChart(id, type, labels, datasets, extraOptions = {}) {
+      if (charts[id]) charts[id].destroy();
+      const ctx = document.getElementById(id).getContext('2d');
+      charts[id] = new Chart(ctx, {
+        type,
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#f1f5f9' } } },
+          scales: type === 'doughnut' ? {} : {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } }
+          },
+          ...extraOptions
+        }
+      });
+    }
+
+    function renderTable(filtered, rateMult) {
+      const tbody = document.getElementById('orderTableBody');
+      tbody.innerHTML = filtered.slice(0, 50).map(o => {
+        const delay = Number(o['延誤天數']);
+        const badge = delay === 0 ? 'badge-ok' : delay <= 2 ? 'badge-warn' : 'badge-danger';
+        const oName = portMap[o['起運港代碼']]?.['港口名稱'] || o['起運港代碼'];
+        const dName = portMap[o['目的港代碼']]?.['港口名稱'] || o['目的港代碼'];
+        const vName = vesselMap[o['船舶編號']]?.['船名'] || o['船舶編號'];
+        return `<tr>
+          <td>${o['訂單編號']}</td>
+          <td>${o['航次日期']}</td>
+          <td>${oName}</td>
+          <td>${dName}</td>
+          <td>${vName}</td>
+          <td>${o['貨櫃類型']}</td>
+          <td>${o['貨櫃數量(TEU)']}</td>
+          <td>$${Math.round(Number(o['運費總額(USD)']) * rateMult).toLocaleString()}</td>
+          <td><span class="badge ${badge}">${delay} 天</span></td>
+          <td>${o['通關狀態']}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    [els.originFilter, els.destFilter, els.cargoFilter, els.delaySlider, els.rateSlider].forEach(el => {
+      el.addEventListener('input', updateDashboard);
+    });
+    els.resetBtn.addEventListener('click', () => {
+      els.originFilter.value = 'ALL';
+      els.destFilter.value = 'ALL';
+      els.cargoFilter.value = 'ALL';
+      els.delaySlider.value = 0;
+      els.rateSlider.value = 0;
+      updateDashboard();
+    });
+  </script>
+</body>
+</html>
